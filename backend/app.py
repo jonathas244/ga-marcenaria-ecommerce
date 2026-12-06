@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     nome TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     telefone TEXT NOT NULL DEFAULT '',
+    cpf TEXT NOT NULL DEFAULT '',
     senha_hash TEXT NOT NULL,
     tipo TEXT NOT NULL DEFAULT 'cliente' CHECK (tipo IN ('cliente','admin')),
     criado_em TEXT NOT NULL
@@ -137,6 +138,10 @@ def iniciar_banco(app):
             con.execute(f"ALTER TABLE checkout_config ADD COLUMN {col} {'TEXT' if 'chave' in col else 'INTEGER'} DEFAULT {defval}")
         except sqlite3.OperationalError:
             pass
+    try:
+        con.execute("ALTER TABLE usuarios ADD COLUMN cpf TEXT NOT NULL DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
     con.commit()
     con.close()
 
@@ -224,9 +229,44 @@ def limitar(*regras):
         raise Invalido("Muitas tentativas. Aguarde e tente novamente mais tarde.", 429)
 
 
+DISPOSABLE_DOMAINS = {"mailinator.com", "tempmail.com", "10minutemail.com", "yopmail.com", "guerrillamail.com", "dispostable.com", "trashmail.com"}
+
+def nome_real_valido(nome):
+    if not isinstance(nome, str): return False
+    n = nome.strip()
+    partes = n.split()
+    if len(partes) < 2: return False
+    if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ\s'-]+", n): return False
+    lower = n.lower()
+    if any(w in lower for w in ["teste", "abc", "123", "fulano", "usuario", "admin"]):
+        if len(set(partes)) == 1 or len(n) < 5: return False
+    return True
+
+def email_real_valido(email):
+    if not EMAIL.match(email): return False
+    domain = email.split("@")[1].lower()
+    if domain in DISPOSABLE_DOMAINS: return False
+    return True
+
+def telefone_valido(tel):
+    s = re.sub(r'\D', '', str(tel))
+    if not (10 <= len(s) <= 11): return False
+    ddd = int(s[:2])
+    if not (11 <= ddd <= 99): return False
+    return True
+
+def cpf_valido(value):
+    s = re.sub(r'\D', '', str(value))
+    if len(s) != 11 or len(set(s)) == 1 or s in ("11111111111", "22222222222", "33333333333", "44444444444", "55555555555", "66666666666", "77777777777", "88888888888", "99999999999", "00000000000"): return False
+    def calc(v, w):
+        rem = sum(int(c) * w for c, w in zip(v, range(w, 1, -1))) % 11
+        return 0 if rem < 2 else 11 - rem
+    return int(s[9]) == calc(s[:9], 10) and int(s[10]) == calc(s[:10], 11)
+
+
 # ---------------------------------------------------------------- serialização
 def usuario_dict(u):
-    return {"id": u["id"], "nome": u["nome"], "email": u["email"], "telefone": u["telefone"], "tipo": u["tipo"], "email_verificado": bool(u["email_verificado"])}
+    return {"id": u["id"], "nome": u["nome"], "email": u["email"], "telefone": u["telefone"], "cpf": u["cpf"] if "cpf" in u.keys() else "", "tipo": u["tipo"], "email_verificado": bool(u["email_verificado"])}
 
 
 def produto_dict(p):
@@ -453,24 +493,34 @@ def create_app(config=None):
         d = corpo()
         ip = request.remote_addr or "?"
         limitar((f"reg:{ip}", 10, 3600))
-        nome = texto(d, "nome", "seu nome", 2, 120)
+        nome = texto(d, "nome", "seu nome", 3, 120)
+        if not nome_real_valido(nome):
+            raise Invalido("Informe seu nome completo real (nome e sobrenome válidos, sem textos genéricos).")
         email = texto(d, "email", "o e-mail", 5, 254).lower()
-        if not EMAIL.match(email):
-            raise Invalido("E-mail inválido.")
+        if not email_real_valido(email):
+            raise Invalido("E-mail inválido ou domínio de e-mail temporário não permitido.")
         senha = d.get("senha")
         if not isinstance(senha, str) or not (12 <= len(senha) <= 128):
             raise Invalido("A senha deve ter de 12 a 128 caracteres.")
         telefone = re.sub(r"\D", "", str(d.get("telefone") or ""))
-        if not (10 <= len(telefone) <= 13):
-            raise Invalido("Informe o telefone com DDD.")
+        if not telefone_valido(telefone):
+            raise Invalido("Informe um número de telefone/WhatsApp real com DDD válido.")
+        cpf = re.sub(r"\D", "", str(d.get("cpf") or ""))
+        if not cpf_valido(cpf):
+            raise Invalido("CPF inválido ou número fictício. Informe um CPF real para faturamento e segurança.")
+        
+        con = db()
+        if con.execute("SELECT 1 FROM usuarios WHERE cpf = ?", (cpf,)).fetchone():
+            raise Invalido("Este CPF já está cadastrado em outra conta.", 409)
+
         try:
-            cur = db().execute(
-                "INSERT INTO usuarios (nome, email, telefone, senha_hash, criado_em) VALUES (?,?,?,?,?)",
-                (nome, email, telefone, generate_password_hash(senha), agora()))
-            db().commit()
+            cur = con.execute(
+                "INSERT INTO usuarios (nome, email, telefone, cpf, senha_hash, criado_em) VALUES (?,?,?,?,?,?)",
+                (nome, email, telefone, cpf, generate_password_hash(senha), agora()))
+            con.commit()
         except sqlite3.IntegrityError:
             raise Invalido("Este e-mail já está cadastrado. Entre na sua conta.", 409)
-        u = db().execute("SELECT * FROM usuarios WHERE id = ?", (cur.lastrowid,)).fetchone()
+        u = con.execute("SELECT * FROM usuarios WHERE id = ?", (cur.lastrowid,)).fetchone()
         abrir_sessao(u)
         return jsonify(usuario=usuario_dict(u), mensagem="Conta criada com sucesso.", csrf_token=session["csrf"]), 201
 
@@ -528,6 +578,24 @@ def create_app(config=None):
         session["csrf"] = secrets.token_urlsafe(32)
         return jsonify(mensagem="Senha alterada com sucesso. Entre novamente com a nova senha.")
 
+    @app.post("/api/admin/clients/<int:uid>/password")
+    @exige_admin
+    def admin_resetar_senha_cliente(uid):
+        d = corpo()
+        nova_senha = d.get("nova_senha")
+        if not isinstance(nova_senha, str) or not (6 <= len(nova_senha) <= 128):
+            raise Invalido("A nova senha deve ter no mínimo 6 caracteres.")
+        con = db()
+        u = con.execute("SELECT id, tipo FROM usuarios WHERE id = ?", (uid,)).fetchone()
+        if not u or u["tipo"] != "cliente":
+            raise Invalido("Cliente não encontrado.", 404)
+        con.execute("BEGIN IMMEDIATE")
+        con.execute("UPDATE usuarios SET senha_hash = ? WHERE id = ?", (generate_password_hash(nova_senha), uid))
+        con.execute("DELETE FROM sessoes WHERE usuario_id = ?", (uid,))
+        auditar(con, g.usuario["id"], "redefinir_senha_cliente", "usuario", uid)
+        con.commit()
+        return jsonify(mensagem="Senha do cliente redefinida com sucesso.")
+
     # ---------- catálogo (público)
     @app.get("/api/products")
     def listar_produtos():
@@ -544,7 +612,7 @@ def create_app(config=None):
     @exige_admin
     def listar_clientes():
         linhas = db().execute("""
-            SELECT u.id, u.nome, u.email, u.telefone, u.criado_em,
+            SELECT u.id, u.nome, u.email, u.telefone, u.cpf, u.criado_em,
                    (SELECT COUNT(*) FROM pedidos p WHERE p.usuario_id = u.id) AS total_pedidos
             FROM usuarios u
             WHERE u.tipo = 'cliente'

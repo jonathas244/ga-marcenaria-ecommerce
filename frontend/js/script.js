@@ -632,12 +632,16 @@ function setAuthMode(mode) {
     $("nameField").hidden = !registering;
     if ($("totpField")) { $("totpField").hidden = registering; $("totpCode").value = ""; }
     $("phoneField").hidden = !registering;
+    if ($("cpfField")) $("cpfField").hidden = !registering;
+    if ($("termsField")) $("termsField").hidden = !registering;
     $("registerName").required = registering;
     $("registerPhone").required = registering;
+    if ($("registerCpf")) $("registerCpf").required = registering;
+    if ($("registerTerms")) $("registerTerms").required = registering;
     $("password").minLength = registering ? 12 : 1;
     $("password").maxLength = 128;
     $("authNotice").textContent = registering
-        ? "Informe seu telefone com DDD para receber atualizações pelo WhatsApp. A senha deve ter pelo menos 12 caracteres."
+        ? "Informe seu nome real, telefone e CPF válido para segurança e faturamento. A senha deve ter pelo menos 12 caracteres."
         : "Acesse para acompanhar seus pedidos.";
 }
 
@@ -671,8 +675,13 @@ $("loginForm")?.addEventListener("submit", async event => {
     event.preventDefault();
     const payload = { email: $("email").value.trim(), senha: $("password").value, totp: $("totpCode")?.value || "" };
     if (authMode === "register") {
+        if ($("registerTerms") && !$("registerTerms").checked) {
+            toast("Você precisa aceitar os Termos de Uso e Política de Privacidade.");
+            return;
+        }
         payload.nome = $("registerName").value.trim();
         payload.telefone = $("registerPhone").value.trim();
+        payload.cpf = $("registerCpf")?.value.trim() || "";
     }
     try {
         const result = await api(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {

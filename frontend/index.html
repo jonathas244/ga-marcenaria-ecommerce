@@ -355,6 +355,8 @@
 <div>
 <h4>Atendimento & Legal</h4>
 <a href="#contato" data-page="contato">Fale conosco</a>
+<a href="https://www.reclameaqui.com.br/" target="_blank" rel="noopener noreferrer">Reclame Aqui Oficial</a>
+<!-- Espaço preparado para link de avaliação do Google Maps: insira aqui quando disponível -->
 <a href="https://www.instagram.com/gamarcenaria_/" target="_blank" rel="noopener noreferrer">@gamarcenaria_ no Instagram</a>
 <a href="/politica-de-privacidade" target="_blank">Política de Privacidade</a>
 <a href="/termos-de-uso" target="_blank">Termos de Uso</a>
@@ -378,11 +380,14 @@
 <label for="password">Senha</label><input id="password" type="password" required minlength="1" maxlength="128" placeholder="Sua senha">
 </div>
 <div class="field" id="totpField"><label for="totpCode">Código do autenticador (administrador, se habilitado)</label><input id="totpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></div>
-<div class="field" id="nameField" hidden><label for="registerName">Nome completo</label><input id="registerName" maxlength="120" placeholder="Seu nome"></div>
+<div class="field" id="nameField" hidden><label for="registerName">Nome completo</label><input id="registerName" maxlength="120" placeholder="Seu nome real"></div>
 <div class="field" id="phoneField" hidden><label for="registerPhone">Telefone</label><input id="registerPhone" type="tel" maxlength="25" placeholder="(00) 00000-0000"></div>
+<div class="field" id="cpfField" hidden><label for="registerCpf">CPF (para faturamento e segurança)</label><input id="registerCpf" maxlength="14" placeholder="000.000.000-00"></div>
+<div class="field" id="termsField" hidden><label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="registerTerms"> Li e concordo com os <a href="/termos-de-uso" target="_blank" style="color:var(--honey)">Termos de Uso</a> e <a href="/politica-de-privacidade" target="_blank" style="color:var(--honey)">Política de Privacidade</a>.</label></div>
 <button class="btn" id="authSubmit" type="submit">Entrar</button>
 </form>
 <button class="btn outline" type="button" data-care-reset>Esqueci minha senha</button>
+<a href="https://wa.me/5581987365150?text=Olá!%20Esqueci%20minha%20senha%20no%20site%20da%20GA%20Marcenaria%20e%20gostaria%20de%20solicitar%20uma%20nova%20senha." target="_blank" rel="noopener noreferrer" style="display:block;margin-top:8px;font-size:12.5px;color:var(--honey);text-align:center;text-decoration:underline;">Esqueci minha senha? Solicite pelo WhatsApp</a>
 <button class="btn outline" id="registerBtn" type="button" style="width:100%;margin-top:9px">Criar conta</button><p class="notice" id="authNotice">Seus dados serão protegidos e usados para acompanhar seus pedidos conforme a <a href="/politica-de-privacidade" target="_blank" style="color:var(--honey);text-decoration:underline;">Política de Privacidade</a>.</p>
 </div></div>
 <div class="toast" id="toast"></div>

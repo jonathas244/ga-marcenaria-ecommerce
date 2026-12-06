@@ -186,8 +186,8 @@
         <div class="admin-panel">
             <div class="table-wrapper">
                 <table class="admin-table" id="clientsTable">
-                    <thead><tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Telefone / WhatsApp</th><th>Cadastro</th><th>Pedidos</th></tr></thead>
-                    <tbody><tr><td colspan="6">Carregando...</td></tr></tbody>
+                    <thead><tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th><th>Cadastro</th><th>Ações & Pedidos</th></tr></thead>
+                    <tbody><tr><td colspan="7">Carregando...</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -608,13 +608,35 @@ async function loadClientsManage() {
                 <td><strong>${escapeHTML(c.nome)}</strong></td>
                 <td>${escapeHTML(c.email)}</td>
                 <td>${escapeHTML(c.telefone || "Não informado")}</td>
+                <td>${escapeHTML(c.cpf || "Não informado")}</td>
                 <td>${escapeHTML(c.criado_em ? c.criado_em.substring(0,10) : "-")}</td>
-                <td><span class="badge" style="background:#1e2330;color:var(--gold)">${c.total_pedidos} pedidos</span></td>
+                <td>
+                    <span class="badge" style="background:#1e2330;color:var(--gold)">${c.total_pedidos} pedidos</span>
+                    <button class="btn outline" style="padding:4px 10px;font-size:11px;margin-left:8px;" onclick="adminResetClientPassword(${c.id}, '${escapeHTML(c.nome)}')">Alterar Senha</button>
+                </td>
             </tr>
-        `).join("") || `<tr><td colspan="6">Nenhum cliente cadastrado.</td></tr>`;
+        `).join("") || `<tr><td colspan="7">Nenhum cliente cadastrado.</td></tr>`;
     } catch (err) {
         console.error("ClientsManage error:", err);
-        $("clientsTable").innerHTML = `<tr><td colspan="6" style="color:#ef4444">Erro ao carregar clientes: ${escapeHTML(err.message)}</td></tr>`;
+        $("clientsTable").innerHTML = `<tr><td colspan="7" style="color:#ef4444">Erro ao carregar clientes: ${escapeHTML(err.message)}</td></tr>`;
+    }
+}
+
+async function adminResetClientPassword(clientId, clientName) {
+    const novaSenha = prompt(`Digite a nova senha (mínimo 6 caracteres) para o cliente ${clientName}:`);
+    if (!novaSenha) return;
+    if (novaSenha.length < 6) {
+        toast("A nova senha deve ter no mínimo 6 caracteres.");
+        return;
+    }
+    try {
+        const res = await api(`/api/admin/clients/${clientId}/password`, {
+            method: "POST",
+            body: JSON.stringify({ nova_senha: novaSenha })
+        });
+        toast(res.mensagem || "Senha redefinida com sucesso!");
+    } catch (err) {
+        toast(err.message);
     }
 }
 
