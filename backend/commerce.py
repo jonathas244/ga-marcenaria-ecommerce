@@ -54,6 +54,23 @@ def send_mail(to,subject,body):
     with smtplib.SMTP(os.environ['MAIL_SERVER'],int(os.getenv('MAIL_PORT','587')),timeout=12) as smtp:
         smtp.starttls(context=ssl.create_default_context()); smtp.login(os.environ['MAIL_USERNAME'],os.environ['MAIL_PASSWORD']); smtp.send_message(m)
 
+def calcular_frete_proprio(con, cep_destino):
+    store = con.execute('SELECT dados FROM loja_config WHERE id=1').fetchone()
+    cep_origem = '54100000'
+    if store:
+        try: cep_origem = re.sub(r'\D', '', json.loads(store[0]).get('cep', '54100000'))
+        except Exception: pass
+    cep_dest = re.sub(r'\D', '', str(cep_destino))
+    if len(cep_dest) != 8: return None
+    try:
+        o = int(cep_origem[:5]); d = int(cep_dest[:5])
+        diff = abs(o - d)
+        km = 5 if diff == 0 else int(diff * 0.15)
+    except Exception: km = 50
+    faixa = con.execute('SELECT valor_centavos FROM frete_faixas WHERE km_maximo >= ? ORDER BY km_maximo ASC LIMIT 1', (km,)).fetchone()
+    if not faixa: return None
+    return faixa[0]
+
 def register(app, db, login, admin, invalid, body, text, cents, now, product_dict, category_name, ensure_category, http_url, history, notify, limit):
     from flask import g, jsonify, request, current_app, send_from_directory
     def fail(msg,status=400): raise invalid(msg,status)
@@ -157,11 +174,21 @@ def register(app, db, login, admin, invalid, body, text, cents, now, product_dic
     def choose_delivery(oid):
         db().execute("BEGIN IMMEDIATE"); order(oid,True,True); d=body(); mode=d.get('modalidade')
         if mode not in ('retirada','proprio','transportadora'): fail('Modalidade inválida.')
-        cep=''; endereco=''
+        cep=''; endereco=''; frete=0; embalagem=0
         if mode!='retirada':
             cep=re.sub(r'\D','',str(d.get('cep',''))); endereco=text(d,'endereco','endereço completo',10,500)
             if len(cep)!=8: fail('CEP inválido.')
-        db().execute('INSERT INTO entregas(pedido_id,modalidade,cep,endereco,frete) VALUES(?,?,?,?,?) ON CONFLICT(pedido_id) DO UPDATE SET modalidade=excluded.modalidade,cep=excluded.cep,endereco=excluded.endereco,frete=excluded.frete,distancia=NULL,peso=NULL,altura=NULL,largura=NULL,comprimento=NULL,transportadora="",servico="",embalagem=0,prazo=NULL',(oid,mode,cep,endereco,0 if mode=='retirada' else None)); changed(oid); db().commit(); return saved(oid)
+            if mode=='proprio':
+                val = calcular_frete_proprio(db(), cep)
+                if val is None: fail('Distância excede o raio máximo de Entrega Própria. Escolha Envio por Transportadora.', 409)
+                frete = val; embalagem = 0
+            elif mode=='transportadora':
+                frete = 8000; embalagem = 10000
+        db().execute('INSERT INTO entregas(pedido_id,modalidade,cep,endereco,frete,embalagem) VALUES(?,?,?,?,?,?) ON CONFLICT(pedido_id) DO UPDATE SET modalidade=excluded.modalidade,cep=excluded.cep,endereco=excluded.endereco,frete=excluded.frete,embalagem=excluded.embalagem,distancia=NULL,peso=NULL,altura=NULL,largura=NULL,comprimento=NULL,transportadora="",servico="",prazo=NULL',(oid,mode,cep,endereco,frete,embalagem))
+        itens_total = db().execute('SELECT COALESCE(SUM(preco_centavos * quantidade), 0) FROM pedido_itens WHERE pedido_id=?',(oid,)).fetchone()[0]
+        novo_total = itens_total + frete + embalagem
+        db().execute('UPDATE pedidos SET valor_centavos=? WHERE id=?',(novo_total, oid))
+        changed(oid); db().commit(); return saved(oid)
     @app.post('/api/admin/orders/<int:oid>/delivery')
     @admin
     def delivery_admin(oid):

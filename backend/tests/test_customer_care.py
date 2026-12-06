@@ -23,7 +23,7 @@ def test_migrate_and_reviews():
     assert c.execute('SELECT versao FROM schema_migrations').fetchone()[0]==3
 
 def test_fernet_and_disabled(monkeypatch):
-    monkeypatch.setenv('GA_CHAVE_INTEGRACOES',Fernet.generate_key().decode()); c=make_db(); enc=cipher().encrypt(b'inchk_exemplo').decode(); c.execute('INSERT INTO checkout_config VALUES(1,?,?,1)',('loja',enc)); assert 'inchk_exemplo' not in enc; assert payment_config(c)==('loja','inchk_exemplo'); c.execute('UPDATE checkout_config SET ativo=0'); assert payment_config(c) is None
+    monkeypatch.setenv('GA_CHAVE_INTEGRACOES',Fernet.generate_key().decode()); c=make_db(); enc=cipher().encrypt(b'inchk_exemplo').decode(); c.execute('INSERT INTO checkout_config(id,handle,chave_cifrada,ativo) VALUES(1,?,?,1)',('loja',enc)); assert 'inchk_exemplo' not in enc; assert payment_config(c)==('loja','inchk_exemplo'); c.execute('UPDATE checkout_config SET ativo=0'); assert payment_config(c) is None
 
 def test_totp_vector_and_replay(monkeypatch):
     # RFC 6238: 94287082 at t=59, last six digits for 6-digit TOTP.

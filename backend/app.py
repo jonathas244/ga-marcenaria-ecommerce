@@ -125,6 +125,18 @@ def iniciar_banco(app):
     con.executescript(SCHEMA + SCHEMA_SEGURANCA)
     commerce.migrate(con)
     con.executescript(customer_care.SCHEMA)
+    con.executescript('''
+    CREATE TABLE IF NOT EXISTS frete_faixas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        km_maximo INTEGER NOT NULL,
+        valor_centavos INTEGER NOT NULL
+    );
+    ''')
+    for col, defval in [('pix_chave', "''"), ('cartao_ativo', '1'), ('pix_ativo', '1')]:
+        try:
+            con.execute(f"ALTER TABLE checkout_config ADD COLUMN {col} {'TEXT' if 'chave' in col else 'INTEGER'} DEFAULT {defval}")
+        except sqlite3.OperationalError:
+            pass
     con.commit()
     con.close()
 

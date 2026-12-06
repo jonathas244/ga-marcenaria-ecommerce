@@ -28,6 +28,8 @@
         <button data-target="pedidosView">📦 Lista de Pedidos</button>
         <button data-target="sobmedidaView">📐 Sob Medida / WhatsApp</button>
         <button data-target="producaoView">🚚 Produção e Entrega</button>
+        <button data-target="freteProprioView">🚚 Frete Próprio (Faixas KM)</button>
+        <button data-target="pagamentosView">💳 Pagamentos / InfinitePay</button>
         <button data-target="segurancaView">🔒 Usuário & Segurança</button>
     </nav>
     <div class="sidebar-footer">
@@ -245,6 +247,75 @@
         </div>
     </section>
 
+    <!-- FRETE PRÓPRIO VIEW -->
+    <section id="freteProprioView" class="admin-view">
+        <h1 class="view-title">Configuração de Frete Próprio (Raio em KM)</h1>
+        <p class="view-subtitle">Cadastre as faixas de raio em km e seus respectivos valores para entrega própria pela equipe da marcenaria.</p>
+
+        <div class="admin-panel" style="max-width:600px">
+            <h3>Adicionar Faixa de Raio</h3>
+            <form id="addFreteFaixaForm" class="admin-form" style="grid-template-columns:1fr">
+                <div class="form-field">
+                    <label>KM Máximo da Faixa (Ex.: 150 para até 150 km)</label>
+                    <input name="km_maximo" type="number" min="1" required placeholder="Ex.: 150">
+                </div>
+                <div class="form-field">
+                    <label>Valor da Entrega (R$)</label>
+                    <input name="valor" type="number" min="0" step="0.01" required placeholder="Ex.: 100.00">
+                </div>
+                <div class="form-field">
+                    <button type="submit" class="btn">Cadastrar Faixa de Frete</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Faixas Cadastradas</h3>
+            <div class="table-wrapper">
+                <table class="admin-table" id="freteFaixasTable">
+                    <thead><tr><th>ID</th><th>Raio Máximo (KM)</th><th>Valor</th><th>Ações</th></tr></thead>
+                    <tbody><tr><td colspan="4">Carregando faixas...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGAMENTOS VIEW -->
+    <section id="pagamentosView" class="admin-view">
+        <h1 class="view-title">Configuração de Pagamentos / InfinitePay</h1>
+        <p class="view-subtitle">Configure suas credenciais InfinitePay, Chave Pix e métodos de pagamento para recebimento direto no site.</p>
+
+        <div class="admin-panel" style="max-width:700px">
+            <h3>Credenciais de Pagamento</h3>
+            <form id="checkoutConfigForm" class="admin-form" style="grid-template-columns:1fr">
+                <div class="form-field">
+                    <label>Handle / Identificador InfinitePay</label>
+                    <input name="handle" required placeholder="Ex.: gamarcenariacriativa">
+                </div>
+                <div class="form-field">
+                    <label>Chave da API InfinitePay (Bearer Token / API Key)</label>
+                    <input name="api_key" type="password" placeholder="Deixe em branco para manter a atual se já configurada">
+                </div>
+                <div class="form-field">
+                    <label>Chave Pix Oficial (para recebimento direto)</label>
+                    <input name="pix_chave" placeholder="Ex.: CNPJ, e-mail ou telefone">
+                </div>
+                <div class="form-field" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+                    <label><input type="checkbox" name="ativo" value="1" id="cfgAtivo"> Ativar Checkout Integrado</label>
+                    <label><input type="checkbox" name="pix_ativo" value="1" id="cfgPix" checked> Ativar Pix</label>
+                    <label><input type="checkbox" name="cartao_ativo" value="1" id="cfgCartao" checked> Ativar Cartão</label>
+                </div>
+                <div class="form-field">
+                    <label>Senha Atual do Administrador (para confirmar alteração)</label>
+                    <input type="password" name="senha_atual" required autocomplete="current-password">
+                </div>
+                <div class="form-field">
+                    <button type="submit" class="btn">Salvar Configurações de Pagamento com Segurança</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
     <!-- 9. SEGURANÇA & PERFIL -->
     <section id="segurancaView" class="admin-view">
         <h1 class="view-title">Usuário & Segurança da Conta</h1>
@@ -328,7 +399,9 @@ async function initAdmin() {
             loadCategoriesSelect().catch(e => console.error("CatSelect error:", e)),
             loadProductsManage().catch(e => console.error("Products error:", e)),
             loadCategoriesManage().catch(e => console.error("CatsManage error:", e)),
-            loadClientsManage().catch(e => console.error("Clients error:", e))
+            loadClientsManage().catch(e => console.error("Clients error:", e)),
+            loadFreteFaixas().catch(e => console.error("FreteFaixas error:", e)),
+            loadCheckoutConfig().catch(e => console.error("CheckoutConfig error:", e))
         ]);
     } catch (err) {
         console.error("Auth init error:", err);
@@ -637,6 +710,73 @@ $("changePasswordForm").addEventListener("submit", async e => {
         e.currentTarget.reset();
         setTimeout(() => window.location.href = "/", 2000);
     } catch (err) { toast(err.message); }
+});
+
+// Frete Próprio Faixas
+async function loadFreteFaixas() {
+    try {
+        const res = await api("/api/admin/frete-faixas");
+        const tbody = document.querySelector("#freteFaixasTable tbody");
+        if (!tbody) return;
+        tbody.innerHTML = (res.faixas || []).map(f => `
+            <tr>
+                <td>#${f.id}</td>
+                <td>Até ${f.km_maximo} KM</td>
+                <td>${money(f.valor_centavos / 100)}</td>
+                <td><button class="btn outline" style="padding:6px 12px;font-size:12px;border-color:#ef4444;color:#ef4444" onclick="deleteFreteFaixa(${f.id})">Excluir</button></td>
+            </tr>
+        `).join("") || `<tr><td colspan="4">Nenhuma faixa cadastrada.</td></tr>`;
+    } catch(err) { console.error("FreteFaixas load error:", err); }
+}
+
+async function deleteFreteFaixa(id) {
+    if (!confirm("Excluir esta faixa de frete?")) return;
+    try {
+        await api(`/api/admin/frete-faixas/${id}`, { method: "DELETE" });
+        toast("Faixa removida.");
+        loadFreteFaixas();
+    } catch(err) { toast(err.message); }
+}
+
+document.getElementById("addFreteFaixaForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    try {
+        await api("/api/admin/frete-faixas", { method: "POST", body: JSON.stringify(data) });
+        toast("Faixa de frete cadastrada com sucesso!");
+        e.target.reset();
+        loadFreteFaixas();
+    } catch(err) { toast(err.message); }
+});
+
+// Pagamentos / InfinitePay Config
+async function loadCheckoutConfig() {
+    try {
+        const res = await api("/api/admin/checkout-config");
+        const form = document.getElementById("checkoutConfigForm");
+        if (!form) return;
+        form.querySelector('[name="handle"]').value = res.handle || "";
+        form.querySelector('[name="pix_chave"]').value = res.pix_chave || "";
+        document.getElementById("cfgAtivo").checked = Boolean(res.ativo);
+        document.getElementById("cfgPix").checked = Boolean(res.pix_ativo);
+        document.getElementById("cfgCartao").checked = Boolean(res.cartao_ativo);
+    } catch(err) { console.error("CheckoutConfig load error:", err); }
+}
+
+document.getElementById("checkoutConfigForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    data.ativo = document.getElementById("cfgAtivo").checked;
+    data.pix_ativo = document.getElementById("cfgPix").checked;
+    data.cartao_ativo = document.getElementById("cfgCartao").checked;
+    try {
+        await api("/api/admin/checkout-config", { method: "PUT", body: JSON.stringify(data) });
+        toast("Configurações de pagamento salvas com sucesso!");
+        e.target.reset();
+        loadCheckoutConfig();
+    } catch(err) { toast(err.message); }
 });
 
 initAdmin();

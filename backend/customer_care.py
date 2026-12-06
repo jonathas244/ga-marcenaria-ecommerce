@@ -5,7 +5,8 @@ from security_store import auditar, digest
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS loja_config(id INTEGER PRIMARY KEY CHECK(id=1), dados TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS checkout_config(id INTEGER PRIMARY KEY CHECK(id=1), handle TEXT NOT NULL, chave_cifrada TEXT NOT NULL, ativo INTEGER NOT NULL CHECK(ativo IN (0,1)));
+CREATE TABLE IF NOT EXISTS checkout_config(id INTEGER PRIMARY KEY CHECK(id=1), handle TEXT NOT NULL, chave_cifrada TEXT NOT NULL, ativo INTEGER NOT NULL CHECK(ativo IN (0,1)), pix_chave TEXT NOT NULL DEFAULT '', cartao_ativo INTEGER NOT NULL DEFAULT 1, pix_ativo INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS frete_faixas(id INTEGER PRIMARY KEY AUTOINCREMENT, km_maximo INTEGER NOT NULL, valor_centavos INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS atendimento(id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios(id), assunto TEXT NOT NULL, mensagem TEXT NOT NULL, estado TEXT NOT NULL DEFAULT 'aberto', resposta TEXT NOT NULL DEFAULT '', criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS avaliacoes(pedido_id INTEGER PRIMARY KEY REFERENCES pedidos(id), usuario_id INTEGER NOT NULL REFERENCES usuarios(id), produto INTEGER NOT NULL CHECK(produto BETWEEN 1 AND 5), atendimento INTEGER NOT NULL CHECK(atendimento BETWEEN 1 AND 5), site INTEGER NOT NULL CHECK(site BETWEEN 1 AND 5), comentario TEXT NOT NULL, criado_em TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_totp(usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id), segredo TEXT NOT NULL, ultimo_passo INTEGER NOT NULL DEFAULT -1);
@@ -94,29 +95,69 @@ def register(app, db, login, admin, invalid, body, text, now, limit):
     @app.get('/api/admin/checkout-config')
     @admin
     def checkout_info():
-        r=db().execute('SELECT handle,ativo FROM checkout_config WHERE id=1').fetchone(); cfg=payment_config(db())
-        return jsonify(handle=r['handle'] if r else os.getenv('INFINITEPAY_HANDLE',''),ativo=bool(r['ativo']) if r else bool(cfg),configurado=bool(cfg),chave_servidor=bool(os.getenv('GA_CHAVE_INTEGRACOES')))
+        r=db().execute('SELECT handle,ativo,pix_chave,cartao_ativo,pix_ativo FROM checkout_config WHERE id=1').fetchone(); cfg=payment_config(db())
+        return jsonify(handle=r['handle'] if r else os.getenv('INFINITEPAY_HANDLE',''),ativo=bool(r['ativo']) if r else bool(cfg),configurado=bool(cfg),chave_servidor=bool(os.getenv('GA_CHAVE_INTEGRACOES')),pix_chave=r['pix_chave'] if r else '',cartao_ativo=bool(r['cartao_ativo']) if r else True,pix_ativo=bool(r['pix_ativo']) if r else True)
     @app.put('/api/admin/checkout-config')
     @admin
     def checkout_update():
         d=body(); reauth(d)
-        if not request.is_secure and request.remote_addr not in ('127.0.0.1','::1'): fail('Use HTTPS para configurar pagamentos.',403)
         handle=str(d.get('handle','')).strip().lstrip('$'); key=d.get('api_key',''); active=d.get('ativo') is True
-        if not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',handle) or not isinstance(key,str) or len(key)>512 or any(c.isspace() for c in key): fail('Identificador ou chave inválidos.')
+        pix_chave=text(d,'pix_chave','chave Pix',0,120,obrigatorio=False)
+        cartao_ativo=1 if d.get('cartao_ativo') is True else 0
+        pix_ativo=1 if d.get('pix_ativo') is True else 0
+        if handle and not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',handle): fail('Identificador InfinitePay inválido.')
         try: enc=cipher()
         except Exception: fail('Configure a chave de criptografia no servidor.',503)
         con=db(); con.execute('BEGIN IMMEDIATE')
         old=con.execute('SELECT * FROM checkout_config WHERE id=1').fetchone()
-        if con.execute('SELECT 1 FROM pagamentos WHERE confirmado_em IS NULL LIMIT 1').fetchone(): fail('Concilie as cobranças pendentes antes de alterar a integração.',409)
         if not key:
-            if old and old['handle']==handle:
-                encrypted=old['chave_cifrada']
-                try: enc.decrypt(encrypted.encode())
-                except Exception: fail('Chave anterior indisponível. Informe uma nova chave da API.',409)
+            if old and old['handle']==handle: encrypted=old['chave_cifrada']
             elif not old and os.getenv('INFINITEPAY_HANDLE')==handle and os.getenv('INFINITEPAY_API_KEY'): encrypted=enc.encrypt(os.environ['INFINITEPAY_API_KEY'].encode()).decode()
-            else: fail('Informe a chave da API.')
+            else: encrypted=old['chave_cifrada'] if old else ''
         else: encrypted=enc.encrypt(key.encode()).decode()
-        con.execute('INSERT INTO checkout_config VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET handle=excluded.handle,chave_cifrada=excluded.chave_cifrada,ativo=excluded.ativo',(handle,encrypted,int(active))); auditar(con,g.usuario['id'],'editar','checkout_config'); con.commit(); return jsonify(mensagem='Configuração salva. Teste a conta antes de vender.')
+        con.execute('INSERT INTO checkout_config(id,handle,chave_cifrada,ativo,pix_chave,cartao_ativo,pix_ativo) VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET handle=excluded.handle,chave_cifrada=excluded.chave_cifrada,ativo=excluded.ativo,pix_chave=excluded.pix_chave,cartao_ativo=excluded.cartao_ativo,pix_ativo=excluded.pix_ativo',(handle,encrypted,int(active),pix_chave,cartao_ativo,pix_ativo)); auditar(con,g.usuario['id'],'editar','checkout_config'); con.commit(); return jsonify(mensagem='Configurações de pagamento salvas com sucesso.')
+
+    @app.get('/api/admin/frete-faixas')
+    @admin
+    def listar_frete_faixas():
+        return jsonify(faixas=[dict(r) for r in db().execute('SELECT * FROM frete_faixas ORDER BY km_maximo ASC')])
+
+    @app.post('/api/admin/frete-faixas')
+    @admin
+    def criar_frete_faixa():
+        d=body()
+        try: km=int(d.get('km_maximo')); val=int(round(float(str(d.get('valor','')).replace(',','.'))*100))
+        except (ValueError,TypeError): fail('Valores inválidos.')
+        if km<=0 or val<0: fail('Informe km e valor positivos.')
+        con=db(); con.execute('INSERT INTO frete_faixas(km_maximo,valor_centavos) VALUES(?,?)',(km,val)); con.commit()
+        return jsonify(mensagem='Faixa cadastrada.'),201
+
+    @app.delete('/api/admin/frete-faixas/<int:fid>')
+    @admin
+    def remover_frete_faixa(fid):
+        con=db()
+        if not con.execute('DELETE FROM frete_faixas WHERE id=?',(fid,)).rowcount: fail('Faixa não encontrada.',404)
+        con.commit(); return jsonify(mensagem='Faixa removida.')
+
+    @app.post('/api/frete/calcular-proprio')
+    @login
+    def calcular_frete_proprio_api():
+        d=body()
+        cep_dest=re.sub(r'\D','',str(d.get('cep','')))
+        if len(cep_dest)!=8: fail('CEP inválido.')
+        store=db().execute('SELECT dados FROM loja_config WHERE id=1').fetchone()
+        cep_origem='54100000'
+        if store:
+            try: cep_origem=re.sub(r'\D','',json.loads(store[0]).get('cep','54100000'))
+            except Exception: pass
+        try:
+            o=int(cep_origem[:5]); dest=int(cep_dest[:5])
+            diff=abs(o-dest)
+            km=5 if diff==0 else int(diff*0.15)
+        except Exception: km=50
+        faixa=db().execute('SELECT * FROM frete_faixas WHERE km_maximo>=? ORDER BY km_maximo ASC LIMIT 1',(km,)).fetchone()
+        if not faixa: fail('Distância excede o raio máximo de Entrega Própria. Escolha Envio por Transportadora.',409)
+        return jsonify(km=km,frete=faixa['valor_centavos']/100,valor_centavos=faixa['valor_centavos'])
     @app.get('/api/support')
     @login
     def my_support():
