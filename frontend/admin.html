@@ -29,7 +29,7 @@
         <button data-target="sobmedidaView">📐 Sob Medida / WhatsApp</button>
         <button data-target="producaoView">🚚 Produção e Entrega</button>
         <button data-target="freteProprioView">🚚 Frete Próprio (Faixas KM)</button>
-        <button data-target="pagamentosView">💳 Pagamentos / InfinitePay</button>
+        <button data-target="pagamentosView">💳 Pagamentos & Gateway</button>
         <button data-target="segurancaView">🔒 Usuário & Segurança</button>
     </nav>
     <div class="sidebar-footer">
@@ -51,14 +51,6 @@
             <div class="metric-card"><span>Total de Categorias</span><strong id="mCategories">0</strong></div>
             <div class="metric-card"><span>Clientes Cadastrados</span><strong id="mClients">0</strong></div>
             <div class="metric-card"><span>Pedidos em Andamento</span><strong id="mOrders">0</strong></div>
-        </div>
-
-        <div class="admin-panel" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:20px;margin-bottom:24px;">
-            <h3>Banco de Dados & Status Atual</h3>
-            <p class="view-subtitle">Informações técnicas do banco SQLite em uso.</p>
-            <div id="dbInfoBox" style="font-family:monospace;font-size:13px;background:var(--bg-main);padding:14px;border-radius:8px;margin-top:10px;line-height:1.6">
-                Carregando informações do banco...
-            </div>
         </div>
 
         <div class="admin-panel">
@@ -296,8 +288,8 @@
 
     <!-- PAGAMENTOS VIEW -->
     <section id="pagamentosView" class="admin-view">
-        <h1 class="view-title">Configuração de Pagamentos / InfinitePay</h1>
-        <p class="view-subtitle">Configure suas credenciais InfinitePay, Chave Pix e métodos de pagamento para recebimento direto no site.</p>
+        <h1 class="view-title">Configuração de Pagamentos & Gateway</h1>
+        <p class="view-subtitle">Configure suas credenciais de pagamento (InfinitePay, Pix, Cartão de Crédito/Débito) para recebimento direto na sua conta bancária (compatível com Nubank, Itaú, etc.).</p>
 
         <div class="admin-panel" style="max-width:700px">
             <h3>Credenciais de Pagamento</h3>
@@ -415,8 +407,7 @@ async function initAdmin() {
             loadCategoriesManage().catch(e => console.error("CatsManage error:", e)),
             loadClientsManage().catch(e => console.error("Clients error:", e)),
             loadFreteFaixas().catch(e => console.error("FreteFaixas error:", e)),
-            loadCheckoutConfig().catch(e => console.error("CheckoutConfig error:", e)),
-            loadDbInfo().catch(e => console.error("DbInfo error:", e))
+            loadCheckoutConfig().catch(e => console.error("CheckoutConfig error:", e))
         ]);
     } catch (err) {
         console.error("Auth init error:", err);
@@ -794,31 +785,13 @@ document.getElementById("checkoutConfigForm")?.addEventListener("submit", async 
     } catch(err) { toast(err.message); }
 });
 
-// Database Info & Delete All
-async function loadDbInfo() {
-    try {
-        const res = await api("/api/admin/database-info");
-        const db = res.database;
-        const box = document.getElementById("dbInfoBox");
-        if (box) {
-            box.innerHTML = `
-                📂 <strong>Arquivo do Banco:</strong> ${escapeHTML(db.banco_arquivo)}<br>
-                💾 <strong>Tamanho em Disco:</strong> ${db.tamanho_mb} MB<br>
-                🪵 <strong>Produtos Cadastrados:</strong> ${db.produtos} | 🏷️ <strong>Categorias:</strong> ${db.categorias}<br>
-                👥 <strong>Usuários:</strong> ${db.usuarios} | 📦 <strong>Pedidos:</strong> ${db.pedidos}<br>
-                ⭐ <strong>Avaliações:</strong> ${db.avaliacoes} | 🎫 <strong>Chamados Suporte:</strong> ${db.atendimento}<br>
-                🚚 <strong>Faixas de Frete Próprio:</strong> ${db.frete_faixas}
-            `;
-        }
-    } catch(err) { console.error("DbInfo error:", err); }
-}
-
+// Delete All Products & Categories
 async function deleteAllProducts() {
     if (!confirm("ATENÇÃO: Deseja realmente APAGAR TODOS OS PRODUTOS e mídias do sistema? Essa ação não pode ser desfeita.")) return;
     try {
         const res = await api("/api/admin/products/all", { method: "DELETE" });
         toast(res.mensagem || "Produtos apagados.");
-        await Promise.all([loadProductsManage(), loadAdminDashboard(), loadDbInfo()]);
+        await Promise.all([loadProductsManage(), loadAdminDashboard()]);
     } catch(err) { toast(err.message); }
 }
 
@@ -827,7 +800,7 @@ async function deleteAllCategories() {
     try {
         const res = await api("/api/admin/categories/all", { method: "DELETE" });
         toast(res.mensagem || "Categorias apagadas.");
-        await Promise.all([loadCategoriesManage(), loadCategoriesSelect(), loadDbInfo()]);
+        await Promise.all([loadCategoriesManage(), loadCategoriesSelect()]);
     } catch(err) { toast(err.message); }
 }
 
