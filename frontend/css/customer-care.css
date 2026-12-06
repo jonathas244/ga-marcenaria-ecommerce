@@ -1,0 +1,21 @@
+/* Extensão isolada: sem alterações nas folhas de estilo originais. */
+.care-head {display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:12px;white-space:nowrap;}
+.care-head span:first-child {font-size:16px;color:#825729;}
+.care-dialog {width:min(720px,calc(100% - 24px));max-height:85vh;overflow:auto;border:1px solid #cbb48e;border-radius:18px;background:#fffaf0;color:#35291d;padding:22px;}
+.care-dialog::backdrop {background:#24180f99;}
+.care-dialog-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;}
+.care-dialog h2 {font-size:clamp(20px,4vw,28px);}
+.care-form {display:grid;gap:10px;margin:16px 0;}
+.care-form label {display:grid;gap:4px;}
+.care-form input:not([type=radio]):not([type=checkbox]),.care-form textarea,.care-form select {width:100%;min-width:0;}
+.care-item {border:1px solid #e1d4bd;border-radius:12px;padding:12px;margin:12px 0;overflow-wrap:anywhere;white-space:pre-wrap;}
+.care-stars {display:flex;gap:8px;flex-wrap:wrap;border:0;padding:6px 0;}
+.care-stars label {display:flex;flex-direction:column;align-items:center;cursor:pointer;gap:2px;}
+.care-stars label span {font-size:23px;color:#735e43;}
+.care-stars label:has(input:checked) span {color:#a06a20;}
+.care-stars input {accent-color:#92652c;}
+#gaCareAdmin details {border-top:1px solid #ded3bf;padding:12px 0;}
+#gaCareAdmin summary {cursor:pointer;font-weight:700;}
+#gaBusinessInfo {overflow-wrap:anywhere;}
+@media(max-width:700px){.mainnav .head-actions {flex-wrap:wrap;justify-content:flex-end;}.care-head{font-size:11px;padding:6px 8px;}.care-head span:first-child{display:none;}}
+@media(max-width:430px){.mainnav .head-actions{grid-column:1/-1;justify-content:center;}.care-dialog{padding:14px;}}

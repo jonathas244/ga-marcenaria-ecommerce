@@ -1,0 +1,22 @@
+# Ambiente e segredos
+.env
+.venv/
+backend/.venv/
+
+# Caches e compilados
+__pycache__/
+backend/__pycache__/
+backend/tests/__pycache__/
+.pytest_cache/
+backend/.pytest_cache/
+*.pyc
+
+# Bancos de dados e logs
+*.db
+backend/instance/*.db
+*.log
+*.sqlite3-journal
+
+# Sistemas operacionais
+.DS_Store
+Thumbs.db

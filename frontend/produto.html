@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalhes do Produto | GA Marcenaria</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.product-detail-wrap { max-width: 900px; margin: 40px auto; padding: 32px; background: #ffffff; border-radius: 18px; border: 1px solid var(--line); }
+.product-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+@media(max-width: 768px) { .product-detail-grid { grid-template-columns: 1fr; } }
+.product-gallery img, .product-gallery video { width: 100%; border-radius: 12px; object-fit: cover; margin-bottom: 12px; border: 1px solid var(--line); max-height: 400px; background: #f7f5f3; }
+.product-info h1 { font-size: 28px; margin-bottom: 8px; color: var(--ink); }
+.product-info .price { font-size: 24px; font-weight: 800; color: var(--honey); margin: 16px 0; }
+.product-info .category { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.product-info .description { font-size: 15px; line-height: 1.8; color: var(--ink); margin: 20px 0; white-space: pre-wrap; }
+.product-actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.admin-badge { background: var(--sage); padding: 4px 10px; border-radius: 6px; font-size: 12px; display: inline-block; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="mainnav">
+      <a class="brand" href="/"><img class="official-logo" src="assets/logo.webp" alt="GA Marcenaria"><span>GA MARCENARIA<small>Especialistas em <em>Balcões Desmontáveis</em></small></span></a>
+      <div class="head-actions">
+        <a class="iconbtn" href="/">Voltar à loja</a>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+<div class="product-detail-wrap" id="productDetail">
+  <p>Carregando detalhes do móvel...</p>
+</div>
+</main>
+<script src="js/script.js?v=20261203-comercio3"></script>
+<script>
+async function loadProductDetail() {
+    const params = new URLSearchParams(window.location.search);
+    const id = Number(params.get('id'));
+    const container = document.getElementById('productDetail');
+    if (!id) {
+        container.innerHTML = '<h2>Produto não especificado.</h2><p><a href="/" class="btn">Voltar à loja</a></p>';
+        return;
+    }
+    try {
+        const res = await api('/api/products');
+        const product = (res.produtos || []).find(p => Number(p.id) === id);
+        if (!product) {
+            container.innerHTML = '<h2>Produto não encontrado ou indisponível.</h2><p><a href="/" class="btn">Voltar à loja</a></p>';
+            return;
+        }
+        document.title = product.nome + ' | GA Marcenaria';
+        const midiasHTML = (product.midias || []).map(m => m.tipo === 'video' ? `<video controls preload="metadata" src="${escapeHTML(m.url)}"></video>` : `<img src="${escapeHTML(m.url)}" alt="${escapeHTML(product.nome)}" loading="lazy">`).join('') || (product.imagem ? `<img src="${escapeHTML(product.imagem)}" alt="${escapeHTML(product.nome)}" loading="lazy">` : '<div class="preview-placeholder">Sem foto</div>');
+        
+        container.innerHTML = `
+            <div class="product-detail-grid">
+                <div class="product-gallery">
+                    ${midiasHTML}
+                </div>
+                <div class="product-info">
+                    <span class="admin-badge">${escapeHTML(product.categoria)}</span>
+                    ${product.desmontavel ? '<span class="admin-badge" style="background:var(--honey);color:#fff;margin-left:6px;">Desmontável</span>' : ''}
+                    <h1>${escapeHTML(product.nome)}</h1>
+                    <div class="price">${money(product.preco)} <small style="font-size:13px;color:var(--muted);font-weight:normal">preço de referência</small></div>
+                    <div class="description"><strong>Descrição e Detalhes:</strong><br>${escapeHTML(product.descricao || 'Móvel artesanal sob medida.')}</div>
+                    ${product.detalhe_desmontagem ? `<div class="description" style="margin-top:10px;"><strong>Detalhes da Desmontagem:</strong><br>${escapeHTML(product.detalhe_desmontagem)}</div>` : ''}
+                    <div class="product-actions">
+                        <button type="button" class="btn add" onclick="addToCart(${product.id}); toast('Produto adicionado à sua lista.');">Adicionar à Lista / Orçamento</button>
+                        <a href="/#contato" class="btn outline" target="_blank">Conversar pelo WhatsApp</a>
+                    </div>
+                </div>
+            </div>
+        `;
+    } catch(e) {
+        container.innerHTML = '<h2>Erro ao carregar produto.</h2><p>' + escapeHTML(e.message) + '</p>';
+    }
+}
+document.addEventListener('DOMContentLoaded', loadProductDetail);
+</script>
+</body>
+</html>

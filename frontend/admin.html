@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Administrativo | GA Marcenaria</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<!-- Sidebar Esquerda -->
+<aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-header">
+        <h2>GA Marcenaria</h2>
+        <small>Painel Executivo</small>
+    </div>
+    <div class="sidebar-user" id="sidebarUser">
+        <strong id="userName">Carregando...</strong>
+        <span id="userEmail">...</span>
+        <small>Administrador</small>
+    </div>
+    <nav class="sidebar-nav">
+        <button class="active" data-target="homeView">📊 Home & Visão Geral</button>
+        <button data-target="produtosView">🪵 Adicionar Produtos</button>
+        <button data-target="categoriasView">🏷️ Adicionar Categorias</button>
+        <button data-target="clientesView">👥 Controle de Clientes</button>
+        <button data-target="financeiroView">💰 Financeiro</button>
+        <button data-target="pedidosView">📦 Lista de Pedidos</button>
+        <button data-target="sobmedidaView">📐 Sob Medida / WhatsApp</button>
+        <button data-target="producaoView">🚚 Produção e Entrega</button>
+        <button data-target="segurancaView">🔒 Usuário & Segurança</button>
+    </nav>
+    <div class="sidebar-footer">
+        <a href="/" class="btn-store">Ver Loja Pública</a>
+        <button class="btn-logout" id="logoutBtn">Sair do sistema</button>
+    </div>
+</aside>
+
+<!-- Área de Trabalho Principal -->
+<main class="admin-main">
+
+    <!-- 1. HOME & VISÃO GERAL -->
+    <section id="homeView" class="admin-view active">
+        <h1 class="view-title">Visão Geral Executiva</h1>
+        <p class="view-subtitle">Monitoramento em tempo real do desempenho da marcenaria, catálogo e operações.</p>
+        
+        <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-card"><span>Total de Produtos</span><strong id="mProducts">0</strong></div>
+            <div class="metric-card"><span>Total de Categorias</span><strong id="mCategories">0</strong></div>
+            <div class="metric-card"><span>Clientes Cadastrados</span><strong id="mClients">0</strong></div>
+            <div class="metric-card"><span>Pedidos em Andamento</span><strong id="mOrders">0</strong></div>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Móveis em Destaque na Vitrine</h3>
+            <p class="view-subtitle" style="margin-bottom:16px;">Visualização em cards com foto e preço, permitindo remoção rápida.</p>
+            <div id="homeProductsGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:16px;margin-bottom:20px;">
+                <p style="color:var(--text-muted)">Carregando produtos...</p>
+            </div>
+            <button class="btn outline" id="toggleShowMore" style="display:none;width:100%">Mostrar mais produtos</button>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Categorias na Home</h3>
+            <p class="view-subtitle" style="margin-bottom:16px;">Categorias criadas atualmente no sistema com contagem de produtos.</p>
+            <div class="table-wrapper">
+                <table class="admin-table" id="homeCategoriesTable">
+                    <thead><tr><th>Nome</th><th>Descrição</th><th>Ações</th></tr></thead>
+                    <tbody><tr><td colspan="3">Carregando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. ADICIONAR PRODUTOS -->
+    <section id="produtosView" class="admin-view">
+        <h1 class="view-title">Adicionar Novo Produto</h1>
+        <p class="view-subtitle">Cadastre móveis com especificações completas, upload de fotos e vídeos da galeria ou URL.</p>
+
+        <div class="admin-panel">
+            <form id="addProductForm" class="admin-form">
+                <div class="form-field">
+                    <label>Nome do Móvel</label>
+                    <input name="nome" required maxlength="160" placeholder="Ex.: Balcão Rústico de Pinus">
+                </div>
+                <div class="form-field">
+                    <label>Categoria</label>
+                    <select name="categoria" id="productCatSelect" required>
+                        <option value="">Selecione a categoria</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Preço Base (R$)</label>
+                    <input name="preco" type="number" min="0" step="0.01" required placeholder="0.00">
+                </div>
+                <div class="form-field">
+                    <label>Imagem Principal (URL - Opcional se enviar arquivo)</label>
+                    <input name="imagem_url" type="url" placeholder="https://...">
+                </div>
+                <div class="form-field full">
+                    <label>Fotos e Vídeos do Produto (Múltiplos arquivos: imagens ou MP4 da galeria)</label>
+                    <input type="file" name="midias" multiple accept="image/*,video/mp4" style="padding:12px;background:var(--bg-main);border-radius:8px;border:1px dashed var(--gold);color:var(--text-primary)">
+                </div>
+                <div class="form-field full">
+                    <label>Descrição Detalhada</label>
+                    <textarea name="descricao" rows="4" placeholder="Descreva os materiais, acabamento, dimensões e diferenciais..."></textarea>
+                </div>
+                <div class="form-field">
+                    <label><input type="checkbox" name="desmontavel" value="1"> Este móvel é desmontável?</label>
+                </div>
+                <div class="form-field">
+                    <label>Detalhes da Desmontagem</label>
+                    <input name="detalhe_desmontagem" maxlength="255" placeholder="Ex.: fecha e vira mala">
+                </div>
+                <div class="form-field full">
+                    <button type="submit" class="btn">Cadastrar Produto com Mídias</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Gerenciamento de Produtos Existentes</h3>
+            <div class="table-wrapper">
+                <table class="admin-table" id="allProductsTable">
+                    <thead><tr><th>ID</th><th>Foto</th><th>Nome</th><th>Categoria</th><th>Preço</th><th>Ações</th></tr></thead>
+                    <tbody><tr><td colspan="6">Carregando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. ADICIONAR CATEGORIAS -->
+    <section id="categoriasView" class="admin-view">
+        <h1 class="view-title">Gerenciar Categorias</h1>
+        <p class="view-subtitle">Crie, edite ou remova as categorias que organizam o catálogo da GA Marcenaria.</p>
+
+        <div class="admin-panel">
+            <h3>Nova Categoria</h3>
+            <form id="addCategoryForm" class="admin-form" style="margin-bottom:0">
+                <div class="form-field">
+                    <label>Nome da Categoria</label>
+                    <input name="nome" required maxlength="60" placeholder="Ex.: Bancadas">
+                </div>
+                <div class="form-field">
+                    <label>Descrição Curta</label>
+                    <input name="descricao" maxlength="120" placeholder="Descrição opcional">
+                </div>
+                <div class="form-field full">
+                    <button type="submit" class="btn">Criar Categoria</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Categorias Cadastradas</h3>
+            <div class="table-wrapper">
+                <table class="admin-table" id="categoriesTable">
+                    <thead><tr><th>Nome</th><th>Descrição & Produtos</th><th>Ações</th></tr></thead>
+                    <tbody><tr><td colspan="3">Carregando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. CONTROLE DE CLIENTES -->
+    <section id="clientesView" class="admin-view">
+        <h1 class="view-title">Controle de Clientes</h1>
+        <p class="view-subtitle">Relação completa de clientes cadastrados no sistema.</p>
+
+        <div class="admin-panel">
+            <div class="table-wrapper">
+                <table class="admin-table" id="clientsTable">
+                    <thead><tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Telefone / WhatsApp</th><th>Cadastro</th><th>Pedidos</th></tr></thead>
+                    <tbody><tr><td colspan="6">Carregando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. FINANCEIRO -->
+    <section id="financeiroView" class="admin-view">
+        <h1 class="view-title">Painel Financeiro</h1>
+        <p class="view-subtitle">Resumo de faturamento, vendas e fluxo de pagamentos.</p>
+
+        <div class="metrics-grid">
+            <div class="metric-card"><span>Faturamento Total</span><strong id="finRevenue">R$ 0,00</strong></div>
+            <div class="metric-card"><span>Pedidos Pagos</span><strong id="finPaid">0</strong></div>
+            <div class="metric-card"><span>Aguardando Pagamento</span><strong id="finPending">0</strong></div>
+            <div class="metric-card"><span>Ticket Médio</span><strong id="finAverage">R$ 0,00</strong></div>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Histórico de Vendas Concluídas</h3>
+            <div class="table-wrapper">
+                <table class="admin-table" id="salesTable">
+                    <thead><tr><th>Código</th><th>Cliente</th><th>Valor Total</th><th>Status</th><th>Data</th></tr></thead>
+                    <tbody><tr><td colspan="5">Nenhuma venda concluída.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. LISTA DE PEDIDOS -->
+    <section id="pedidosView" class="admin-view">
+        <h1 class="view-title">Gestão de Pedidos</h1>
+        <p class="view-subtitle">Acompanhe e filtre todos os pedidos realizados no e-commerce e na ferramenta "Monte sua ideia".</p>
+
+        <div class="admin-panel">
+            <div class="table-wrapper">
+                <table class="admin-table" id="ordersTable">
+                    <thead><tr><th>Código</th><th>Cliente</th><th>Contato</th><th>Status do Preço</th><th>Status do Pedido</th><th>Total</th><th>Ações</th></tr></thead>
+                    <tbody><tr><td colspan="7">Nenhum pedido registrado.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. SOB MEDIDA / WHATSAPP -->
+    <section id="sobmedidaView" class="admin-view">
+        <h1 class="view-title">Projetos Sob Medida & WhatsApp</h1>
+        <p class="view-subtitle">Orçamentos e ideias enviadas pelos clientes aguardando definição de valor e link InfinitePay.</p>
+
+        <div class="admin-panel">
+            <div class="table-wrapper">
+                <table class="admin-table" id="customOrdersTable">
+                    <thead><tr><th>Código</th><th>Cliente</th><th>Projeto / Ideia</th><th>Valor Atual</th><th>Ações & WhatsApp</th></tr></thead>
+                    <tbody><tr><td colspan="5">Nenhum pedido sob medida.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. PRODUÇÃO E ENTREGA -->
+    <section id="producaoView" class="admin-view">
+        <h1 class="view-title">Central de Produção e Entrega</h1>
+        <p class="view-subtitle">Atualize etapas de fabricação, prazos de entrega e rastreios.</p>
+
+        <div class="admin-panel">
+            <div class="table-wrapper">
+                <table class="admin-table" id="productionTable">
+                    <thead><tr><th>Código</th><th>Cliente</th><th>Status Atual</th><th>Previsão Entrega</th><th>Atualizar Etapa / Entrega</th></tr></thead>
+                    <tbody><tr><td colspan="5">Nenhum pedido em produção.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. SEGURANÇA & PERFIL -->
+    <section id="segurancaView" class="admin-view">
+        <h1 class="view-title">Usuário & Segurança da Conta</h1>
+        <p class="view-subtitle">Gerencie suas credenciais administrativas de acesso ao sistema.</p>
+
+        <div class="admin-panel" style="max-width:600px">
+            <h3>Perfil do Administrador</h3>
+            <p><strong>Nome:</strong> <span id="profileName">-</span></p>
+            <p><strong>E-mail:</strong> <span id="profileEmail">-</span></p>
+            <p><strong>Tipo:</strong> <span id="profileType" style="color:var(--gold)">Administrador Master</span></p>
+            
+            <h3 style="margin-top:28px">Alterar Senha de Administrador</h3>
+            <form id="changePasswordForm" class="admin-form" style="grid-template-columns:1fr">
+                <div class="form-field">
+                    <label>Senha Atual</label>
+                    <input type="password" name="senha_atual" required autocomplete="current-password">
+                </div>
+                <div class="form-field">
+                    <label>Nova Senha (mínimo de 12 caracteres)</label>
+                    <input type="password" name="nova_senha" required minlength="12" maxlength="128" autocomplete="new-password">
+                </div>
+                <div class="form-field">
+                    <button type="submit" class="btn">Atualizar Senha com Segurança</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const escapeHTML = str => String(str ?? "").replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+const money = n => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+let csrfToken = "";
+async function api(path, options = {}) {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (options.body instanceof FormData) delete headers["Content-Type"];
+    const method = (options.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+        const csrfResponse = await fetch("/api/csrf", { credentials: "same-origin" });
+        if (!csrfResponse.ok) throw new Error("Sessão expirada. Recarregue a página.");
+        csrfToken = (await csrfResponse.json()).token;
+        headers["X-CSRF-Token"] = csrfToken;
+    }
+    const res = await fetch(path, { ...options, method, headers, credentials: "same-origin" });
+    const data = await res.json().catch(() => ({}));
+    if (data.csrf_token) csrfToken = data.csrf_token;
+    if (!res.ok) throw new Error(data.erro || "Erro na requisição.");
+    return data;
+}
+
+let currentUser = null;
+let allProductsCache = [];
+let showAllHomeProducts = false;
+
+async function initAdmin() {
+    try {
+        const me = await api("/api/auth/me");
+        if (!me.usuario || me.usuario.tipo !== "admin") {
+            window.location.href = "/";
+            return;
+        }
+        currentUser = me.usuario;
+        $("userName").textContent = currentUser.nome;
+        $("userEmail").textContent = currentUser.email;
+        $("profileName").textContent = currentUser.nome;
+        $("profileEmail").textContent = currentUser.email;
+
+        await Promise.all([
+            loadAdminDashboard().catch(e => console.error("Dashboard error:", e)),
+            loadCategoriesSelect().catch(e => console.error("CatSelect error:", e)),
+            loadProductsManage().catch(e => console.error("Products error:", e)),
+            loadCategoriesManage().catch(e => console.error("CatsManage error:", e)),
+            loadClientsManage().catch(e => console.error("Clients error:", e))
+        ]);
+    } catch (err) {
+        console.error("Auth init error:", err);
+        window.location.href = "/";
+    }
+}
+
+// Navegação por abas na sidebar
+document.querySelectorAll(".sidebar-nav button").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar-nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".admin-view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        $(btn.dataset.target).classList.add("active");
+    });
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+    try {
+        await api("/api/auth/logout", { method: "POST", body: "{}" });
+        window.location.href = "/";
+    } catch (err) { toast(err.message); }
+});
+
+async function loadAdminDashboard() {
+    try {
+        const data = await api("/api/admin/dashboard");
+        const stats = data.estatisticas;
+        $("mProducts").textContent = stats.produtos;
+        $("mOrders").textContent = stats.pedidos;
+        $("mClients").textContent = stats.clientes;
+
+        $("finRevenue").textContent = money(stats.faturamento);
+        const paidOrders = data.pedidos.filter(o => ["pago","em_producao","pronto","em_entrega","entregue"].includes(o.status));
+        const pendingOrders = data.pedidos.filter(o => !["pago","em_producao","pronto","em_entrega","entregue","cancelado"].includes(o.status));
+        $("finPaid").textContent = paidOrders.length;
+        $("finPending").textContent = pendingOrders.length;
+        $("finAverage").textContent = money(stats.pedidos ? stats.faturamento / stats.pedidos : 0);
+
+        $("salesTable").innerHTML = paidOrders.map(o => `
+            <tr><td><strong>${escapeHTML(o.codigo)}</strong></td><td>${escapeHTML(o.cliente)}</td><td>${money(o.valor_total)}</td><td><span class="badge ${o.status}">${escapeHTML(o.status)}</span></td><td>${escapeHTML(o.criado_em.substring(0,10))}</td></tr>
+        `).join("") || `<tr><td colspan="5">Nenhuma venda concluída.</td></tr>`;
+
+        $("ordersTable").innerHTML = data.pedidos.map(o => `
+            <tr>
+                <td><strong>${escapeHTML(o.codigo)}</strong></td>
+                <td>${escapeHTML(o.cliente)}</td>
+                <td>${escapeHTML(o.telefone || o.email || "Sem contato")}</td>
+                <td><span class="badge">${escapeHTML(o.preco_status)}</span></td>
+                <td><span class="badge ${o.status}">${escapeHTML(o.status)}</span></td>
+                <td>${money(o.valor_total)}</td>
+                <td><select onchange="updateOrderStatus(${o.id}, this.value)" style="padding:6px;font-size:12px"><option value="">Mudar status...</option>${['recebido','aguardando_pagamento','pago','em_producao','pronto','em_entrega','entregue','cancelado'].map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></td>
+            </tr>
+        `).join("") || `<tr><td colspan="7">Nenhum pedido registrado.</td></tr>`;
+
+        $("customOrdersTable").innerHTML = data.pedidos.map(o => {
+            const hasCustom = (o.itens || []).some(i => !i.produto_id);
+            if (!hasCustom) return "";
+            return `
+                <tr>
+                    <td><strong>${escapeHTML(o.codigo)}</strong></td>
+                    <td>${escapeHTML(o.cliente)}</td>
+                    <td>${escapeHTML((o.itens || []).map(i => i.nome).join(", "))}</td>
+                    <td>${money(o.valor_total)}</td>
+                    <td>
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <input type="number" min="0" step="0.01" placeholder="Preço móvel" id="price_${o.id}" style="width:110px;padding:6px">
+                            <button class="btn" style="padding:6px 12px;font-size:12px" onclick="saveOrderPrice(${o.id})">Definir Preço</button>
+                            ${o.telefone ? `<a class="btn" style="padding:6px 12px;font-size:12px;background:#25d366" target="_blank" href="https://wa.me/55${o.telefone.replace(/\D/g,'')}?text=${encodeURIComponent('Olá '+o.cliente+'! Seu projeto '+o.codigo+' foi orçado. Acesse o site para conferir e aprovar.')}">WhatsApp</a>` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("") || `<tr><td colspan="5">Nenhum pedido sob medida.</td></tr>`;
+
+        $("productionTable").innerHTML = data.pedidos.map(o => `
+            <tr>
+                <td><strong>${escapeHTML(o.codigo)}</strong></td>
+                <td>${escapeHTML(o.cliente)}</td>
+                <td><span class="badge ${o.status}">${escapeHTML(o.status)}</span></td>
+                <td>${escapeHTML(o.previsao_entrega || "Sem previsão")}</td>
+                <td>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <input type="date" id="date_${o.id}" value="${o.previsao_entrega || ''}" style="width:130px;padding:6px">
+                        <button class="btn outline" style="padding:6px 12px;font-size:12px" onclick="saveDeliveryDate(${o.id})">Salvar Data</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("") || `<tr><td colspan="5">Nenhum pedido em produção.</td></tr>`;
+
+    } catch (err) { console.error("Dashboard load error:", err); }
+}
+
+function renderHomeProductsGrid() {
+    const grid = $("homeProductsGrid");
+    const btnMore = $("toggleShowMore");
+    if (!grid) return;
+    if (!allProductsCache.length) {
+        grid.innerHTML = "<p style='color:var(--text-muted)'>Nenhum produto cadastrado na vitrine.</p>";
+        if (btnMore) btnMore.style.display = "none";
+        return;
+    }
+    const items = showAllHomeProducts ? allProductsCache : allProductsCache.slice(0, 4);
+    grid.innerHTML = items.map(p => `
+        <div style="background:var(--bg-main);border:1px solid var(--border-color);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;">
+            <div style="height:140px;background:#241e18;position:relative;">
+                ${p.imagem ? `<img src="${escapeHTML(p.imagem)}" alt="${escapeHTML(p.nome)}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="display:grid;place-items:center;height:100%;color:var(--text-muted);font-size:12px">Sem foto</div>`}
+            </div>
+            <div style="padding:14px;flex:1;display:flex;flex-direction:column;">
+                <span style="font-size:11px;color:var(--gold);font-weight:700">${escapeHTML(p.categoria)}</span>
+                <strong style="font-size:14px;margin:2px 0 6px">${escapeHTML(p.nome)}</strong>
+                <span style="font-family:monospace;font-size:16px;font-weight:800;color:var(--text-primary);margin-top:auto">${money(p.preco)}</span>
+                <button class="btn outline" style="margin-top:10px;padding:6px;font-size:12px;border-color:#ef4444;color:#ef4444" onclick="deleteProduct(${p.id})">Excluir Produto</button>
+            </div>
+        </div>
+    `).join("");
+
+    if (allProductsCache.length > 4) {
+        btnMore.style.display = "block";
+        btnMore.textContent = showAllHomeProducts ? "Mostrar menos" : `Mostrar mais (${allProductsCache.length - 4} restantes)`;
+    } else {
+        btnMore.style.display = "none";
+    }
+}
+
+$("toggleShowMore")?.addEventListener("click", () => {
+    showAllHomeProducts = !showAllHomeProducts;
+    renderHomeProductsGrid();
+});
+
+async function loadCategoriesSelect() {
+    try {
+        const res = await api("/api/categories");
+        $("productCatSelect").innerHTML = '<option value="">Selecione a categoria</option>' + (res.categories || []).map(c => `<option value="${escapeHTML(c.nome)}">${escapeHTML(c.nome)}</option>`).join("");
+    } catch (err) { console.error("CatSelect load error:", err); }
+}
+
+async function loadProductsManage() {
+    try {
+        const res = await api("/api/products");
+        allProductsCache = res.produtos || [];
+        $("mProducts").textContent = allProductsCache.length;
+        renderHomeProductsGrid();
+
+        $("allProductsTable").innerHTML = allProductsCache.map(p => `
+            <tr>
+                <td>#${p.id}</td>
+                <td>${p.imagem ? `<img src="${escapeHTML(p.imagem)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px">` : '<span>-</span>'}</td>
+                <td><strong>${escapeHTML(p.nome)}</strong></td>
+                <td>${escapeHTML(p.categoria)}</td>
+                <td>${money(p.preco)}</td>
+                <td><button class="btn outline" style="padding:6px 12px;font-size:12px;border-color:#ef4444;color:#ef4444" onclick="deleteProduct(${p.id})">Excluir</button></td>
+            </tr>
+        `).join("") || `<tr><td colspan="6">Nenhum produto cadastrado.</td></tr>`;
+    } catch (err) { console.error("ProductsManage error:", err); }
+}
+
+async function loadCategoriesManage() {
+    try {
+        const res = await api("/api/admin/categories-with-counts");
+        const cats = res.categorias || [];
+        $("mCategories").textContent = cats.length;
+
+        $("categoriesTable").innerHTML = cats.map(c => `
+            <tr>
+                <td><strong>${escapeHTML(c.nome)}</strong></td>
+                <td>${escapeHTML(c.descricao || "Sem descrição")} — <strong>${c.total_produtos}</strong> produtos cadastrados</td>
+                <td><button class="btn outline" style="padding:6px 12px;font-size:12px;border-color:#ef4444;color:#ef4444" onclick="deleteCategory('${escapeHTML(c.nome)}')">Excluir Categoria</button></td>
+            </tr>
+        `).join("") || `<tr><td colspan="3">Nenhuma categoria cadastrada.</td></tr>`;
+
+        $("homeCategoriesTable").innerHTML = cats.map(c => `
+            <tr>
+                <td><strong>${escapeHTML(c.nome)}</strong></td>
+                <td>${escapeHTML(c.descricao || "Sem descrição")} — <strong>${c.total_produtos}</strong> produtos cadastrados</td>
+                <td><button class="btn outline" style="padding:6px 12px;font-size:12px;border-color:#ef4444;color:#ef4444" onclick="deleteCategory('${escapeHTML(c.nome)}')">Excluir da Home</button></td>
+            </tr>
+        `).join("") || `<tr><td colspan="3">Nenhuma categoria cadastrada.</td></tr>`;
+    } catch (err) { console.error("CategoriesManage error:", err); }
+}
+
+async function loadClientsManage() {
+    try {
+        const res = await api("/api/admin/clients");
+        const clients = res.clientes || [];
+        $("mClients").textContent = clients.length;
+        $("clientsTable").innerHTML = clients.map(c => `
+            <tr>
+                <td>#${c.id}</td>
+                <td><strong>${escapeHTML(c.nome)}</strong></td>
+                <td>${escapeHTML(c.email)}</td>
+                <td>${escapeHTML(c.telefone || "Não informado")}</td>
+                <td>${escapeHTML(c.criado_em ? c.criado_em.substring(0,10) : "-")}</td>
+                <td><span class="badge" style="background:#1e2330;color:var(--gold)">${c.total_pedidos} pedidos</span></td>
+            </tr>
+        `).join("") || `<tr><td colspan="6">Nenhum cliente cadastrado.</td></tr>`;
+    } catch (err) {
+        console.error("ClientsManage error:", err);
+        $("clientsTable").innerHTML = `<tr><td colspan="6" style="color:#ef4444">Erro ao carregar clientes: ${escapeHTML(err.message)}</td></tr>`;
+    }
+}
+
+// Submeter Adicionar Produto com upload de fotos e vídeos
+$("addProductForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const files = form.querySelector('input[type="file"]')?.files;
+    const data = {
+        nome: formData.get("nome"),
+        categoria: formData.get("categoria"),
+        preco: formData.get("preco"),
+        imagem_url: formData.get("imagem_url") || "",
+        descricao: formData.get("descricao") || "",
+        desmontavel: formData.get("desmontavel") || "0",
+        detalhe_desmontagem: formData.get("detalhe_desmontagem") || ""
+    };
+    try {
+        const res = await api("/api/admin/products", { method: "POST", body: JSON.stringify(data) });
+        const pid = res.produto.id;
+        if (files && files.length > 0) {
+            for (const file of files) {
+                const fd = new FormData();
+                fd.append("arquivo", file);
+                await fetch(`/api/admin/products/${pid}/media`, {
+                    method: "POST",
+                    headers: { "X-CSRF-Token": csrfToken },
+                    body: fd
+                });
+            }
+        }
+        form.reset();
+        toast("Produto cadastrado com sucesso!");
+        await Promise.all([loadAdminDashboard(), loadProductsManage(), loadCategoriesManage()]);
+    } catch (err) { toast(err.message); }
+});
+
+// Adicionar Categoria
+$("addCategoryForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+        await api("/api/admin/categories", { method: "POST", body: JSON.stringify(data) });
+        form.reset();
+        toast("Categoria criada com sucesso!");
+        await Promise.all([loadCategoriesManage(), loadCategoriesSelect()]);
+    } catch (err) { toast(err.message); }
+});
+
+async function deleteProduct(id) {
+    if (!confirm("Deseja realmente excluir este produto?")) return;
+    try {
+        await api(`/api/admin/products/${id}`, { method: "DELETE" });
+        toast("Produto removido.");
+        await Promise.all([loadAdminDashboard(), loadProductsManage(), loadCategoriesManage()]);
+    } catch (err) { toast(err.message); }
+}
+
+async function deleteCategory(nome) {
+    if (!confirm("Deseja realmente excluir esta categoria?")) return;
+    try {
+        await api(`/api/admin/categories/${encodeURIComponent(nome)}`, { method: "DELETE" });
+        toast("Categoria removida.");
+        await Promise.all([loadCategoriesManage(), loadCategoriesSelect(), loadProductsManage()]);
+    } catch (err) { toast(err.message); }
+}
+
+async function updateOrderStatus(id, newStatus) {
+    if (!newStatus) return;
+    try {
+        await api(`/api/admin/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status: newStatus, mensagem: "Status atualizado pelo administrador." }) });
+        toast("Status atualizado!");
+        loadAdminDashboard();
+    } catch (err) { toast(err.message); }
+}
+
+async function saveOrderPrice(id) {
+    const input = $(`price_${id}`);
+    const val = Number(input?.value);
+    if (!val || val <= 0) { toast("Informe um valor válido."); return; }
+    try {
+        await api(`/api/admin/orders/${id}`, { method: "PATCH", body: JSON.stringify({ novo_valor: val, mensagem: "Orçamento definido pela marcenaria. Confira e aprove no site." }) });
+        toast("Preço salvo e enviado ao cliente!");
+        loadAdminDashboard();
+    } catch (err) { toast(err.message); }
+}
+
+async function saveDeliveryDate(id) {
+    const input = $(`date_${id}`);
+    const val = input?.value;
+    try {
+        await api(`/api/admin/orders/${id}`, { method: "PATCH", body: JSON.svg ? {} : JSON.stringify({ previsao_entrega: val || null, mensagem: "Previsão de entrega atualizada." }) });
+        toast("Data de entrega salva!");
+        loadAdminDashboard();
+    } catch (err) { toast(err.message); }
+}
+
+// Alterar senha de admin
+$("changePasswordForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    try {
+        const res = await api("/api/alterar-senha", { method: "POST", body: JSON.stringify(data) });
+        toast(res.mensagem || "Senha alterada com sucesso.");
+        e.currentTarget.reset();
+        setTimeout(() => window.location.href = "/", 2000);
+    } catch (err) { toast(err.message); }
+});
+
+initAdmin();
+</script>
+</body>
+</html>
