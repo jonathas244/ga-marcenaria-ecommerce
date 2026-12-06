@@ -31,8 +31,8 @@ def post(c, url, dados=None, metodo="post"):
     return getattr(c, metodo)(url, json=dados if dados is not None else {}, headers={"X-CSRF-Token": token(c)})
 
 
-def cadastrar(c, email="ana@exemplo.com", nome="Ana Souza"):
-    return post(c, "/api/auth/register", {"nome": nome, "email": email, "senha": "senhaforte12345", "telefone": "(81) 98736-5150"})
+def cadastrar(c, email="ana@exemplo.com", nome="Ana Souza", cpf="12345678909"):
+    return post(c, "/api/auth/register", {"nome": nome, "email": email, "senha": "senhaforte12345", "telefone": "(81) 98736-5150", "cpf": cpf})
 
 
 def admin(app_client):
@@ -206,11 +206,11 @@ def test_preco_vem_do_banco_e_nao_do_navegador(cliente):
 
 def test_cliente_nao_ve_pedido_de_outro(cliente):
     pid = preparar(cliente)
-    cadastrar(cliente, "ana@exemplo.com")
+    cadastrar(cliente, "ana@exemplo.com", "Ana Souza", "12345678909")
     cod = post(cliente, "/api/orders", {"itens": [{"id": pid, "quantidade": 1}]}).get_json()["codigo"]
     oid = cliente.get(f"/api/orders/{cod}").get_json()["pedido"]["id"]
     post(cliente, "/api/auth/logout")
-    cadastrar(cliente, "bia@exemplo.com", "Bia")
+    cadastrar(cliente, "bia@exemplo.com", "Bia Silva", "98765432100")
     assert cliente.get(f"/api/orders/{cod}").status_code == 404
     assert post(cliente, f"/api/orders/{oid}/accept-price").status_code == 404
     assert cliente.get("/api/orders").get_json()["pedidos"] == []
@@ -309,7 +309,7 @@ def test_customer_care_permissions_and_private_support(cliente):
     assert cliente.get('/api/admin/support').status_code == 403
     assert post(cliente,'/api/support',{'assunto':'Entrega','mensagem':'Gostaria de saber o andamento.'}).status_code == 201
     assert len(cliente.get('/api/support').get_json()['chamados']) == 1
-    outro=cliente.application.test_client(); cadastrar(outro,'outra@exemplo.com')
+    outro=cliente.application.test_client(); cadastrar(outro,'outra@exemplo.com', 'Outra Pessoa', '55544433322')
     assert outro.get('/api/support').get_json()['chamados'] == []
     adm=admin(cliente.application.test_client()); ticket=adm.get('/api/admin/support').get_json()['chamados'][0]
     assert post(adm,f'/api/admin/support/{ticket["id"]}',{'estado':'respondido','resposta':'Vamos verificar.'},metodo='patch').status_code==200
