@@ -10,14 +10,22 @@
 
 <!-- Sidebar Esquerda -->
 <aside class="admin-sidebar" id="adminSidebar">
-    <div class="sidebar-header">
-        <h2>GA Marcenaria</h2>
-        <small>Painel Executivo</small>
+    <div class="sidebar-header" style="display:flex;align-items:center;gap:12px;padding:20px 24px;">
+        <img src="assets/logo.webp" alt="GA Marcenaria" style="width:38px;height:38px;object-fit:contain;border-radius:50%;background:#f5e8c9;padding:2px;">
+        <div>
+            <h2>GA Marcenaria</h2>
+            <small>Painel Executivo</small>
+        </div>
     </div>
     <div class="sidebar-user" id="sidebarUser">
-        <strong id="userName">Carregando...</strong>
-        <span id="userEmail">...</span>
-        <small>Administrador</small>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <img src="assets/casal.webp" alt="Gerson & Aline" style="width:36px;height:36px;object-fit:cover;border-radius:50%;border:2px solid var(--gold);">
+            <div>
+                <strong id="userName" style="display:block;font-size:13px;line-height:1.2">Carregando...</strong>
+                <small style="color:var(--gold);font-weight:700">Gerson & Aline (Adms)</small>
+            </div>
+        </div>
+        <span id="userEmail" style="font-size:11.5px;color:var(--text-muted)">...</span>
     </div>
     <nav class="sidebar-nav">
         <button class="active" data-target="homeView">📊 Home & Visão Geral</button>

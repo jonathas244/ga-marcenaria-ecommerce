@@ -30,7 +30,7 @@ body {
 /* Sidebar Esquerda */
 .admin-sidebar {
     width: 280px;
-    background: var(--sidebar-bg);
+    background: linear-gradient(180deg, rgba(30,24,19,0.92) 0%, rgba(15,13,11,0.97) 100%), url('../assets/fundo-madeira.webp') center/cover no-repeat;
     border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -39,6 +39,7 @@ body {
     bottom: 0;
     left: 0;
     z-index: 100;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.5);
     transition: transform .3s ease;
 }
 .sidebar-header {
