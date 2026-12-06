@@ -324,3 +324,16 @@ def test_checkout_secret_not_returned(cliente,monkeypatch):
     assert post(adm,'/api/admin/checkout-config',d,metodo='put').status_code==200
     assert 'inchk_teste' not in str(adm.get('/api/admin/checkout-config').get_json())
     assert 'inchk_teste' not in str(adm.get('/api/store-info').get_json())
+
+
+def test_admin_reset_client_password(cliente):
+    admin(cliente)
+    cadastrar(cliente, "cliente@exemplo.com", "Cliente Teste", "12345678909")
+    post(cliente, "/api/auth/logout")
+    admin(cliente)
+    with cliente.application.app_context():
+        uid = ga.db().execute("SELECT id FROM usuarios WHERE email='cliente@exemplo.com'").fetchone()[0]
+    r = post(cliente, f"/api/admin/clients/{uid}/password", {"nova_senha": "novasenhaforte123"})
+    assert r.status_code == 200
+    post(cliente, "/api/auth/logout")
+    assert post(cliente, "/api/auth/login", {"email": "cliente@exemplo.com", "senha": "novasenhaforte123"}).status_code == 200
