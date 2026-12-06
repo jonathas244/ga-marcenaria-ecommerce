@@ -53,6 +53,14 @@
             <div class="metric-card"><span>Pedidos em Andamento</span><strong id="mOrders">0</strong></div>
         </div>
 
+        <div class="admin-panel" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:20px;margin-bottom:24px;">
+            <h3>Banco de Dados & Status Atual</h3>
+            <p class="view-subtitle">Informações técnicas do banco SQLite em uso.</p>
+            <div id="dbInfoBox" style="font-family:monospace;font-size:13px;background:var(--bg-main);padding:14px;border-radius:8px;margin-top:10px;line-height:1.6">
+                Carregando informações do banco...
+            </div>
+        </div>
+
         <div class="admin-panel">
             <h3>Móveis em Destaque na Vitrine</h3>
             <p class="view-subtitle" style="margin-bottom:16px;">Visualização em cards com foto e preço, permitindo remoção rápida.</p>
@@ -121,7 +129,10 @@
         </div>
 
         <div class="admin-panel">
-            <h3>Gerenciamento de Produtos Existentes</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3>Gerenciamento de Produtos Existentes</h3>
+                <button class="btn outline" style="border-color:#ef4444;color:#ef4444;" onclick="deleteAllProducts()">🗑️ Apagar Todos os Produtos</button>
+            </div>
             <div class="table-wrapper">
                 <table class="admin-table" id="allProductsTable">
                     <thead><tr><th>ID</th><th>Foto</th><th>Nome</th><th>Categoria</th><th>Preço</th><th>Ações</th></tr></thead>
@@ -154,7 +165,10 @@
         </div>
 
         <div class="admin-panel">
-            <h3>Categorias Cadastradas</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3>Categorias Cadastradas</h3>
+                <button class="btn outline" style="border-color:#ef4444;color:#ef4444;" onclick="deleteAllCategories()">🗑️ Apagar Todas as Categorias</button>
+            </div>
             <div class="table-wrapper">
                 <table class="admin-table" id="categoriesTable">
                     <thead><tr><th>Nome</th><th>Descrição & Produtos</th><th>Ações</th></tr></thead>
@@ -401,7 +415,8 @@ async function initAdmin() {
             loadCategoriesManage().catch(e => console.error("CatsManage error:", e)),
             loadClientsManage().catch(e => console.error("Clients error:", e)),
             loadFreteFaixas().catch(e => console.error("FreteFaixas error:", e)),
-            loadCheckoutConfig().catch(e => console.error("CheckoutConfig error:", e))
+            loadCheckoutConfig().catch(e => console.error("CheckoutConfig error:", e)),
+            loadDbInfo().catch(e => console.error("DbInfo error:", e))
         ]);
     } catch (err) {
         console.error("Auth init error:", err);
@@ -778,6 +793,43 @@ document.getElementById("checkoutConfigForm")?.addEventListener("submit", async 
         loadCheckoutConfig();
     } catch(err) { toast(err.message); }
 });
+
+// Database Info & Delete All
+async function loadDbInfo() {
+    try {
+        const res = await api("/api/admin/database-info");
+        const db = res.database;
+        const box = document.getElementById("dbInfoBox");
+        if (box) {
+            box.innerHTML = `
+                📂 <strong>Arquivo do Banco:</strong> ${escapeHTML(db.banco_arquivo)}<br>
+                💾 <strong>Tamanho em Disco:</strong> ${db.tamanho_mb} MB<br>
+                🪵 <strong>Produtos Cadastrados:</strong> ${db.produtos} | 🏷️ <strong>Categorias:</strong> ${db.categorias}<br>
+                👥 <strong>Usuários:</strong> ${db.usuarios} | 📦 <strong>Pedidos:</strong> ${db.pedidos}<br>
+                ⭐ <strong>Avaliações:</strong> ${db.avaliacoes} | 🎫 <strong>Chamados Suporte:</strong> ${db.atendimento}<br>
+                🚚 <strong>Faixas de Frete Próprio:</strong> ${db.frete_faixas}
+            `;
+        }
+    } catch(err) { console.error("DbInfo error:", err); }
+}
+
+async function deleteAllProducts() {
+    if (!confirm("ATENÇÃO: Deseja realmente APAGAR TODOS OS PRODUTOS e mídias do sistema? Essa ação não pode ser desfeita.")) return;
+    try {
+        const res = await api("/api/admin/products/all", { method: "DELETE" });
+        toast(res.mensagem || "Produtos apagados.");
+        await Promise.all([loadProductsManage(), loadAdminDashboard(), loadDbInfo()]);
+    } catch(err) { toast(err.message); }
+}
+
+async function deleteAllCategories() {
+    if (!confirm("ATENÇÃO: Deseja realmente APAGAR TODAS AS CATEGORIAS do sistema?")) return;
+    try {
+        const res = await api("/api/admin/categories/all", { method: "DELETE" });
+        toast(res.mensagem || "Categorias apagadas.");
+        await Promise.all([loadCategoriesManage(), loadCategoriesSelect(), loadDbInfo()]);
+    } catch(err) { toast(err.message); }
+}
 
 initAdmin();
 </script>

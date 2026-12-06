@@ -97,6 +97,47 @@ def register(app, db, login, admin, invalid, body, text, cents, now, product_dic
         except (ValueError,TypeError): fail('Medida inválida: '+key)
         if not 0<n<=10000: fail('Medida inválida: '+key)
         return n
+    @app.delete('/api/admin/products/all')
+    @admin
+    def delete_all_products():
+        con = db()
+        mids = con.execute('SELECT arquivo FROM produto_midias').fetchall()
+        for m in mids:
+            (media_dir() / m['arquivo']).unlink(missing_ok=True)
+        con.execute('DELETE FROM produto_midias')
+        con.execute('DELETE FROM produtos')
+        auditar(con, g.usuario['id'], 'apagar_todos', 'produtos')
+        con.commit()
+        return jsonify(mensagem='Todos os produtos foram apagados.')
+
+    @app.delete('/api/admin/categories/all')
+    @admin
+    def delete_all_categories():
+        con = db()
+        con.execute('DELETE FROM categorias')
+        auditar(con, g.usuario['id'], 'apagar_todas', 'categorias')
+        con.commit()
+        return jsonify(mensagem='Todas as categorias foram apagadas.')
+
+    @app.get('/api/admin/database-info')
+    @admin
+    def database_info():
+        db_file = Path(current_app.config['DATABASE'])
+        size_bytes = db_file.stat().st_size if db_file.exists() else 0
+        con = db()
+        stats = {
+            "banco_arquivo": str(db_file.resolve()),
+            "tamanho_mb": round(size_bytes / (1024 * 1024), 2),
+            "produtos": con.execute('SELECT COUNT(*) FROM produtos').fetchone()[0],
+            "categorias": con.execute('SELECT COUNT(*) FROM categorias').fetchone()[0],
+            "usuarios": con.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0],
+            "pedidos": con.execute('SELECT COUNT(*) FROM pedidos').fetchone()[0],
+            "avaliacoes": con.execute('SELECT COUNT(*) FROM avaliacoes').fetchone()[0],
+            "atendimento": con.execute('SELECT COUNT(*) FROM atendimento').fetchone()[0],
+            "frete_faixas": con.execute('SELECT COUNT(*) FROM frete_faixas').fetchone()[0]
+        }
+        return jsonify(database=stats)
+
     @app.get('/api/admin/catalog')
     @admin
     def catalog():
