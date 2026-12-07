@@ -1045,6 +1045,6 @@ if __name__ == "__main__":
     try:
         from waitress import serve
         print(f"GA Marcenaria no ar: http://127.0.0.1:{porta}")
-        serve(app, host="127.0.0.1", port=porta)
+        serve(app, host="127.0.0.1", port=porta, threads=16)
     except ImportError:
         app.run(host="127.0.0.1", port=porta, debug=False)
