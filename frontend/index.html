@@ -207,7 +207,49 @@
 <input id="disassemblyDetails" maxlength="180" placeholder="Ex.: carrinho de pipoca que fecha e vira uma mala">
 <small class="muted">A viabilidade será confirmada pela marcenaria.</small>
 </div>
-<div class="field full"><label for="ideaName">Qual móvel você imagina?</label><input id="ideaName" placeholder="Ex.: mesa dobrável"></div><div class="field full"><label for="ideaDescription">Conte sua ideia</label><textarea id="ideaDescription" rows="5" placeholder="Descreva o uso, estilo e detalhes desejados"></textarea></div></div></div><div class="panel"><h3>Resumo da sua ideia</h3><p class="muted">Confira os detalhes antes de compartilhar com a marcenaria.</p><pre id="ideaSummary" style="white-space:pre-wrap;font:inherit;line-height:1.7"></pre><button class="btn" id="copyIdea" type="button">Copiar minha ideia</button> <button class="btn outline" id="quoteWhatsapp" type="button">Salvar ideia e negociar pelo WhatsApp</button><p class="muted">A equipe avaliará a viabilidade do projeto.</p><p class="muted" style="font-size:12px;margin-top:8px;">O envio e salvamento de ideias estão sujeitos à nossa <a href="/politica-de-privacidade" target="_blank" style="color:var(--honey);text-decoration:underline;">Política de Privacidade</a>.</p></div></div></section>
+<div class="field full"><label for="ideaName">Qual móvel você imagina?</label><input id="ideaName" placeholder="Ex.: mesa dobrável"></div><div class="field full"><label for="ideaDescription">Conte sua ideia</label><textarea id="ideaDescription" rows="5" placeholder="Descreva o uso, estilo e detalhes desejados"></textarea></div></div></div>
+<div class="panel" id="visualSimulatorPanel">
+  <h3>Simulador Visual do Seu Projeto</h3>
+  <p class="muted">Visualize seu móvel sendo montado em tempo real em formato isométrico / blueprint.</p>
+  <div id="simulatedModelContainer" style="background:#14100c;border:1px solid var(--line);border-radius:12px;padding:20px;text-align:center;position:relative;min-height:260px;display:grid;place-items:center;">
+    <svg id="simulatedSvg" viewBox="0 0 300 220" width="100%" height="220" style="max-width:320px;">
+      <defs>
+        <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c98f4a"/>
+          <stop offset="100%" stop-color="#8a5a24"/>
+        </linearGradient>
+      </defs>
+      <g stroke="#261d15" stroke-width="0.5">
+        <path d="M0 40h300M0 80h300M0 120h300M0 160h300M0 200h300M60 0v220M120 0v220M180 0v220M240 0v220"/>
+      </g>
+      <g id="partBase" class="blueprint-part" opacity="1" style="transition:opacity 0.6s ease">
+        <polygon points="60,160 150,190 240,160 150,130" fill="url(#woodGrad)" stroke="#f5e8c9" stroke-width="1.5"/>
+      </g>
+      <g id="partSides" class="blueprint-part" opacity="1" style="transition:opacity 0.6s ease">
+        <polygon points="60,100 60,160 150,190 150,130" fill="#a06a32" stroke="#f5e8c9" stroke-width="1.5"/>
+        <polygon points="240,100 240,160 150,190 150,130" fill="#7a4e24" stroke="#f5e8c9" stroke-width="1.5"/>
+      </g>
+      <g id="partTop" class="blueprint-part" opacity="1" style="transition:opacity 0.6s ease">
+        <polygon points="60,100 150,130 240,100 150,70" fill="url(#woodGrad)" stroke="#f5e8c9" stroke-width="2"/>
+      </g>
+      <g id="partShelves" class="blueprint-part" opacity="1" style="transition:opacity 0.6s ease">
+        <polygon points="80,130 150,152 220,130 150,108" fill="#b87d3b" stroke="#f5e8c9" stroke-width="1"/>
+      </g>
+      <g id="dimensionLines" stroke="#eab308" stroke-width="1" stroke-dasharray="3 3" opacity="0.8" font-family="monospace" font-size="10" fill="#eab308">
+        <line x1="60" y1="200" x2="240" y2="200"/>
+        <text x="150" y="212" text-anchor="middle" id="dimWidth">Largura: 100cm</text>
+        <line x1="250" y1="70" x2="250" y2="160"/>
+        <text x="262" y="115" id="dimHeight">Altura: 80cm</text>
+      </g>
+    </svg>
+    <div id="simulatedLabel" style="font-size:13px;color:var(--muted);margin-top:10px;">Móvel montado e pronto!</div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px;">
+    <button class="btn" id="sendSimulatedIdea" type="button" style="flex:1;">Gostei! Enviar esta ideia para orçamento</button>
+  </div>
+  <small class="muted" style="display:block;margin-top:8px;font-size:11px;text-align:center;">Imagem ilustrativa gerada para visualização da sua ideia. O projeto final será detalhado sob medida pela GA Marcenaria.</small>
+</div>
+<div class="panel"><h3>Resumo da sua ideia</h3><p class="muted">Confira os detalhes antes de compartilhar com a marcenaria.</p><pre id="ideaSummary" style="white-space:pre-wrap;font:inherit;line-height:1.7"></pre><button class="btn" id="copyIdea" type="button">Copiar minha ideia</button> <button class="btn outline" id="quoteWhatsapp" type="button">Salvar ideia e negociar pelo WhatsApp</button><p class="muted">A equipe avaliará a viabilidade do projeto.</p><p class="muted" style="font-size:12px;margin-top:8px;">O envio e salvamento de ideias estão sujeitos à nossa <a href="/politica-de-privacidade" target="_blank" style="color:var(--honey);text-decoration:underline;">Política de Privacidade</a>.</p></div></div></section>
 
 <section id="pedidosPage" class="page-panel wrap">
   <h1 class="page-title">Acompanhe seu pedido</h1>

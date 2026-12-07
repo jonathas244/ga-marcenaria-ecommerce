@@ -1083,6 +1083,51 @@ document.addEventListener("click", async e => {
             loadAdminCategoriesList();
             loadAdminCategoriesSelect();
         } catch (err) { toast(err.message); }
-        return;
     }
+});
+
+function updateVisualSimulator() {
+    const len = $("length")?.value || "100";
+    const hei = $("height")?.value || "80";
+    const dimW = $("dimWidth");
+    const dimH = $("dimHeight");
+    if (dimW) dimW.textContent = `Largura: ${len}cm`;
+    if (dimH) dimH.textContent = `Altura: ${hei}cm`;
+
+    const tone = $("woodTone")?.value || "Natural claro";
+    const stop1 = document.querySelector("#woodGrad stop:first-child");
+    const stop2 = document.querySelector("#woodGrad stop:last-child");
+    if (stop1 && stop2) {
+        if (tone === "Preto" || tone === "Escuro") {
+            stop1.setAttribute("stop-color", "#3f3f46"); stop2.setAttribute("stop-color", "#18181b");
+        } else if (tone === "Branco") {
+            stop1.setAttribute("stop-color", "#f4f4f5"); stop2.setAttribute("stop-color", "#e4e4e7");
+        } else if (tone === "Mel") {
+            stop1.setAttribute("stop-color", "#d97706"); stop2.setAttribute("stop-color", "#b45309");
+        } else {
+            stop1.setAttribute("stop-color", "#c98f4a"); stop2.setAttribute("stop-color", "#8a5a24");
+        }
+    }
+}
+
+document.addEventListener("input", e => {
+    if (["length", "width", "height", "woodTone", "finishColor", "ideaName", "ideaDescription"].includes(e.target.id)) {
+        updateVisualSimulator();
+    }
+});
+
+$("sendSimulatedIdea")?.addEventListener("click", async () => {
+    const name = $("ideaName")?.value.trim() || "Móvel sob medida";
+    const desc = $("ideaDescription")?.value.trim() || "Projeto simulado pelo cliente no site.";
+    const summary = typeof updateIdea === "function" ? updateIdea() : `${name} - ${desc}`;
+    if (!currentUser) { toast("Entre ou crie uma conta para salvar e enviar sua ideia."); openLoginModal(); return; }
+    try {
+        const result = await api("/api/ideas", {
+            method: "POST",
+            body: JSON.stringify({ nome: name, resumo: summary })
+        });
+        toast(`Ideia ${result.codigo} enviada para orçamento com sucesso!`);
+        showPage("pedidos");
+        trackOrder();
+    } catch(err) { toast(err.message); }
 });
