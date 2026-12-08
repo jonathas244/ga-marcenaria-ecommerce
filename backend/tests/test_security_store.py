@@ -42,9 +42,12 @@ class SegurancaTest(unittest.TestCase):
         regras=[(k,2,60)]
         self.assertTrue(consumir_limite(self.con,regras,100))
         self.assertTrue(consumir_limite(self.con,regras,101))
-        with sqlite3.connect(self.path) as outra:
+        outra = sqlite3.connect(self.path)
+        try:
             self.assertFalse(consumir_limite(outra,regras,102))
             self.assertTrue(consumir_limite(outra,regras,161))
+        finally:
+            outra.close()
     def test_limite_composto_nao_reserva_parcialmente(self):
         self.assertTrue(consumir_limite(self.con,[('a',1,60)],100))
         self.assertFalse(consumir_limite(self.con,[('b',1,60),('a',1,60)],101))
@@ -60,9 +63,12 @@ class SegurancaTest(unittest.TestCase):
         criar_sessao(self.con,1,60,agora=100)
         p=Path(self.tmp.name)/'backup.db'
         backup_banco(self.path,p)
-        with sqlite3.connect(p) as con:
+        con = sqlite3.connect(p)
+        try:
             self.assertEqual(con.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0],0)
             self.assertEqual(con.execute('SELECT nome FROM usuarios').fetchone()[0],'Cliente')
+        finally:
+            con.close()
         self.assertEqual(self.con.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0],1)
         with self.assertRaises(FileExistsError): backup_banco(self.path,p)
 
